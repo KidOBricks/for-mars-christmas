@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.impeccable/
+blender/frames/
+blender/*.blend
+blender/*.blend1
+blender/preview_*.png
+print/
+.DS_Store
+Thumbs.db
