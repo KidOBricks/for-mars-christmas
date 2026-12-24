@@ -20,7 +20,17 @@
     />
   </head>
   <body data-state="sealed">
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
     <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+    <!-- Subtle Desktop Chapter Navigation Thread -->
+    <nav id="chapter-rail" class="chapter-rail" aria-label="Walkthrough chapters" hidden>
+      <a href="#reveal" class="rail-dot is-active" data-section="reveal" aria-label="The Reveal"><span>Reveal</span></a>
+      <a href="#studio" class="rail-dot" data-section="studio" aria-label="3D Studio"><span>3D Studio</span></a>
+      <a href="#chapters" class="rail-dot" data-section="chapters" aria-label="Five Tools"><span>5 Tools</span></a>
+      <a href="#collection" class="rail-dot" data-section="collection" aria-label="Full Kit"><span>Full Kit</span></a>
+      <a href="#finale" class="rail-dot" data-section="finale" aria-label="Letter & Countdown"><span>4 January</span></a>
+    </nav>
 
     <!-- ACT 1: Sealed Silk-Ribbon & Champagne Wax Seal Keepsake -->
     <section id="unwrap-gate" class="unwrap-gate" aria-label="Unwrap Christmas gift">
@@ -42,6 +52,7 @@
         </p>
 
         <button id="wax-seal-btn" class="wax-seal" type="button" aria-label="Tap to unwrap your Christmas gift">
+          <span class="wax-seal__pulse" aria-hidden="true"></span>
           <span class="wax-seal__ring" aria-hidden="true"></span>
           <span class="wax-seal__core">
             <span class="wax-seal__monogram" aria-hidden="true">M</span>
@@ -51,7 +62,7 @@
       </div>
     </section>
 
-    <!-- Floating Frosted Silver Audio Pill (visible once unwrapped) -->
+    <!-- Floating Frosted Silver Audio Pill -->
     <button
       id="audio-toggle"
       class="audio-pill"
@@ -76,7 +87,7 @@
     <!-- MAIN UNWRAPPED EXPERIENCE -->
     <main id="experience" class="experience" aria-hidden="true">
       <!-- ACT 2: Grand Reveal Hero -->
-      <section class="hero" aria-label="Gift reveal">
+      <section id="reveal" class="hero" aria-label="Gift reveal">
         <div class="hero__grid">
           <div class="hero__copy">
             <h1 class="hero__title">
@@ -86,7 +97,7 @@
               White &amp; Champagne Gold · HD6052SEU
             </p>
             <p class="hero__lead">
-              A complete ceramic-and-air styling system — dryer, wet-to-dry straightener, glossing blowout brush, auto-wrap curlers, and curl diffuser — all in one sleek pearl-white and brushed-gold wand.
+              A complete ceramic-and-air styling system — high-speed dryer, wet-to-dry straightener, glossing blowout brush, auto-wrap curlers, and curl diffuser — all in one pearl-white and brushed-gold wand.
             </p>
             <div class="hero__arrival">
               <span class="hero__arrival-dot" aria-hidden="true"></span>
@@ -95,8 +106,8 @@
               </span>
             </div>
             <div class="hero__actions">
-              <a class="btn-primary" href="#studio">Explore it in 3D</a>
-              <a class="btn-ghost" href="#chapters">See all 5 tools</a>
+              <a class="btn-primary" href="#studio">Touch &amp; spin in 3D</a>
+              <a class="btn-ghost" href="#chapters">Walk through all 5 tools</a>
             </div>
           </div>
 
@@ -121,20 +132,20 @@
           </figure>
         </div>
 
-        <div class="scroll-cue" aria-hidden="true">
+        <a class="scroll-cue" href="#studio" aria-label="Scroll to interactive 3D studio">
           <span>Scroll to explore</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
             <path d="M12 5v14M6 13l6 6 6-6" />
           </svg>
-        </div>
+        </a>
       </section>
 
-      <!-- ACT 3: Interactive 3D Studio Stage -->
+      <!-- ACT 3: Flagship Interactive 3D Studio Stage -->
       <section id="studio" class="studio" aria-label="Interactive 3D Shark Glam Studio">
         <div class="studio__header">
-          <h2 class="section-title">Hold it, spin it, snap every piece on</h2>
+          <h2 class="section-title">Hold it, spin it, test every mode</h2>
           <p class="section-lead">
-            Drag to orbit 360°, click between all five attachments, twist the gold hinge into dryer mode, and switch between Wet-to-Dry and Gloss Lock.
+            Drag to orbit 360°, click between all five attachments, swivel the 45° chrome seam into a 90° hair dryer, and hold Airflow to watch the Coanda vortex come alive.
           </p>
         </div>
 
@@ -153,23 +164,23 @@
                 <path d="M16 5h3v3" />
                 <path d="M8 19H5v-3" />
               </svg>
-              <span>Drag to rotate 360°</span>
+              <span>Drag to orbit 360°</span>
             </div>
             <div id="studio-readout" class="studio__readout" aria-live="polite">
               <strong id="readout-name">Silki</strong>
-              <span id="readout-mode">Wet Mode · ≤150°C</span>
+              <span id="readout-mode">Wand · Wet Mode · ≤150°C</span>
             </div>
           </div>
 
           <div class="studio__controls">
             <div class="control-block">
-              <div class="control-label">Attachments in your box</div>
+              <div class="control-label">Snap on an attachment</div>
               <div id="attachment-switcher" class="attachment-pills" role="tablist" aria-label="Choose attachment"></div>
             </div>
 
             <div class="control-block">
-              <div class="control-label">Try the live hardware controls</div>
-              <div class="hardware-row">
+              <div class="control-label">Live hardware controls</div>
+              <div class="hardware-grid">
                 <button id="btn-flex" class="hw-btn" type="button" aria-pressed="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M7 19V9a2 2 0 012-2h10" />
@@ -178,18 +189,25 @@
                   <span>90° Dryer Flex</span>
                 </button>
 
-                <button id="btn-heat" class="hw-btn hw-btn--wet" type="button" aria-pressed="false">
+                <button id="btn-heat" class="hw-btn hw-btn--wet" type="button">
                   <span class="led-dot" aria-hidden="true"></span>
                   <span id="btn-heat-label">Wet · Blue LED</span>
                 </button>
 
-                <button id="btn-airflow" class="hw-btn" type="button">
+                <button id="btn-coolshot" class="hw-btn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2v20M4.93 6.5l14.14 11M19.07 6.5L4.93 17.5" />
+                  </svg>
+                  <span>Cool Shot</span>
+                </button>
+
+                <button id="btn-airflow" class="hw-btn hw-btn--hold" type="button">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 8h11a3 3 0 100-6 3 3 0 00-2.83 2" />
                     <path d="M3 12h15a3 3 0 110 6 3 3 0 01-2.83-2" />
                     <path d="M3 16h8" />
                   </svg>
-                  <span>Feel Airflow</span>
+                  <span id="btn-airflow-label">Hold for Airflow</span>
                 </button>
               </div>
             </div>
@@ -199,33 +217,78 @@
         </div>
       </section>
 
-      <!-- ACT 4: 5-in-1 Editorial Scrollytelling Chapters -->
+      <!-- ACT 4: 5-in-1 Photoreal Cycles Cinema Walkthrough -->
       <section id="chapters" class="chapters" aria-label="All five attachments explained">
         <div class="chapters__intro">
           <h2 class="section-title">Five tools, one calm morning routine</h2>
           <p class="section-lead">
-            Every attachment clicks onto the same champagne-gold wand with controlled ceramic heat, high-speed airflow, Scalp Shield protection, and Cool Shot finish.
+            Every attachment locks onto the same champagne-gold wand with heat-controlled ceramic, high-speed airflow, Scalp Shield protection, and Cool Shot finish.
           </p>
         </div>
 
         <div id="chapters-list" class="chapters__list"></div>
       </section>
 
-      <!-- ACT 5: First-Morning Look Picker -->
-      <section class="looks" aria-label="Pick your first hairstyle for 4 January">
-        <div class="looks__inner">
-          <h2 class="section-title">Pick your first look for 4 January</h2>
-          <p class="section-lead">
-            Choose the mood you want to try first when the box arrives, and see the exact sequence.
-          </p>
+      <!-- ACT 5: Full-Kit Cycles Widescreen Showcase + First-Morning Look Picker -->
+      <section id="collection" class="collection" aria-label="Complete HD6052SEU kit and first look picker">
+        <div class="collection__inner">
+          <div class="collection__header">
+            <h2 class="section-title">Everything waiting inside your box</h2>
+            <p class="section-lead">
+              The complete White &amp; Champagne Gold HD6052SEU set — main 1,400W wand, all five styling attachments, and a tailored storage case to keep everything neat.
+            </p>
+          </div>
 
-          <div id="looks-tabs" class="looks__tabs" role="tablist" aria-label="Hairstyle presets"></div>
-          <div id="looks-panel" class="looks__panel" aria-live="polite"></div>
+          <figure class="collection__cinema">
+            <video
+              class="collection__video"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="media/poster_kit.webp"
+              aria-label="Widescreen 3D studio showcase of the complete Shark Glam HD6052SEU 5-in-1 kit"
+            >
+              <source src="media/kit_showcase.mp4" type="video/mp4" />
+            </video>
+          </figure>
+
+          <dl class="kit-strip">
+            <div class="kit-stat">
+              <dt>Power</dt>
+              <dd>1,400W · 230V</dd>
+            </div>
+            <div class="kit-stat">
+              <dt>Weight</dt>
+              <dd>0.74 kg wand</dd>
+            </div>
+            <div class="kit-stat">
+              <dt>Wet Mode</dt>
+              <dd>Never over 150°C</dd>
+            </div>
+            <div class="kit-stat">
+              <dt>Cord &amp; Case</dt>
+              <dd>2.44 m · Storage case</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="looks">
+          <div class="looks__inner">
+            <h2 class="section-title">Pick your first look for 4 January</h2>
+            <p class="section-lead">
+              Choose the mood you want to try first when the box arrives, and see the exact sequence.
+            </p>
+
+            <div id="looks-tabs" class="looks__tabs" role="tablist" aria-label="Hairstyle presets"></div>
+            <div id="looks-panel" class="looks__panel" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
       <!-- ACT 6: Live Countdown + Cosy Personal Letter -->
-      <section class="finale" aria-label="Delivery countdown and Christmas letter">
+      <section id="finale" class="finale" aria-label="Delivery countdown and Christmas letter">
         <div class="finale__countdown-wrap">
           <h2 class="section-title">Until the real box lands at your door</h2>
           <p class="finale__sub">
@@ -276,7 +339,7 @@
 
           <div class="letter__actions">
             <button id="sparkle-btn" class="btn-primary" type="button">
-              Add a little winter snow
+              Send winter snow &amp; warmth
             </button>
             <button id="replay-btn" class="btn-ghost" type="button">
               Replay the unwrap

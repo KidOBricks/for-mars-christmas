@@ -23,11 +23,24 @@ function initSnow(): void {
   snow.start();
 }
 
+function initScrollProgressFallback(): void {
+  if (CSS.supports('animation-timeline: scroll()')) return;
+  const bar = document.getElementById('scroll-progress');
+  if (!bar) return;
+  const update = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    bar.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max))})`;
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
 function initUnwrapGate(): void {
   const gate = document.getElementById('unwrap-gate');
   const sealBtn = document.getElementById('wax-seal-btn');
   const experience = document.getElementById('experience');
   const audioBtn = document.getElementById('audio-toggle');
+  const rail = document.getElementById('chapter-rail');
   if (!gate || !sealBtn || !experience || !audioBtn) return;
 
   const openGift = () => {
@@ -40,8 +53,8 @@ function initUnwrapGate(): void {
     document.body.dataset.state = 'open';
     experience.removeAttribute('aria-hidden');
     audioBtn.hidden = false;
+    if (rail) rail.hidden = false;
 
-    // Ensure hero video plays immediately on mobile after user gesture
     const heroVideo = document.querySelector<HTMLVideoElement>('.hero__video');
     void heroVideo?.play().catch(() => {});
 
@@ -52,7 +65,6 @@ function initUnwrapGate(): void {
 
   sealBtn.addEventListener('click', openGift);
 
-  // Audio mute/unmute toggle
   const audioLabel = document.getElementById('audio-toggle-label');
   audioBtn.addEventListener('click', () => {
     sound.unlock();
@@ -63,13 +75,13 @@ function initUnwrapGate(): void {
     }
   });
 
-  // Replay unwrap from the letter footer
   const replayBtn = document.getElementById('replay-btn');
   replayBtn?.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     gate.classList.remove('is-opened', 'is-opening');
     document.body.dataset.state = 'sealed';
     experience.setAttribute('aria-hidden', 'true');
+    if (rail) rail.hidden = true;
   });
 }
 
@@ -82,7 +94,14 @@ function updateStudioReadout(): void {
 
   nameEl.textContent = item.name;
   const flexText = stage?.isFlexed() ? '90° Dryer' : 'Wand';
-  const modeText = currentHeatMode === 'wet' ? 'Wet Mode · ≤150°C' : 'Dry · Gloss Lock';
+  const modeText =
+    currentHeatMode === 'wet'
+      ? 'Wet Mode · ≤150°C'
+      : currentHeatMode === 'dry'
+        ? 'Dry · Gloss Lock'
+        : currentHeatMode === 'scalp'
+          ? 'Scalp Shield · Gentle Root Heat'
+          : 'Cool Shot · Style Set';
   modeEl.textContent = `${flexText} · ${modeText}`;
 
   noteEl.innerHTML = `
@@ -92,6 +111,24 @@ function updateStudioReadout(): void {
       ${item.specs.map((s) => `<span class="studio__spec-tag">${s}</span>`).join('')}
     </div>
   `;
+}
+
+function syncHeatButton(): void {
+  const heatBtn = document.getElementById('btn-heat');
+  const heatLbl = document.getElementById('btn-heat-label');
+  if (!heatBtn || !heatLbl) return;
+
+  heatBtn.classList.remove('hw-btn--wet', 'hw-btn--dry', 'hw-btn--scalp');
+  if (currentHeatMode === 'dry') {
+    heatBtn.classList.add('hw-btn--dry');
+    heatLbl.textContent = 'Gloss · Green LED';
+  } else if (currentHeatMode === 'scalp') {
+    heatBtn.classList.add('hw-btn--scalp');
+    heatLbl.textContent = 'Scalp Shield';
+  } else {
+    heatBtn.classList.add('hw-btn--wet');
+    heatLbl.textContent = 'Wet · Blue LED';
+  }
 }
 
 function selectStudioAttachment(id: AttachmentId, playSound = true): void {
@@ -104,7 +141,6 @@ function selectStudioAttachment(id: AttachmentId, playSound = true): void {
   currentHeatMode = item.defaultMode;
   stage?.setHeatMode(currentHeatMode);
 
-  // Sync UI button states
   document.querySelectorAll<HTMLButtonElement>('#attachment-switcher .att-pill').forEach((btn) => {
     btn.setAttribute('aria-selected', String(btn.dataset.id === id));
   });
@@ -118,18 +154,6 @@ function selectStudioAttachment(id: AttachmentId, playSound = true): void {
   if (playSound) {
     sound.playMagneticSnap();
   }
-}
-
-function syncHeatButton(): void {
-  const heatBtn = document.getElementById('btn-heat');
-  const heatLbl = document.getElementById('btn-heat-label');
-  if (!heatBtn || !heatLbl) return;
-
-  const isDry = currentHeatMode === 'dry';
-  heatBtn.classList.toggle('hw-btn--dry', isDry);
-  heatBtn.classList.toggle('hw-btn--wet', !isDry);
-  heatBtn.setAttribute('aria-pressed', String(isDry));
-  heatLbl.textContent = isDry ? 'Gloss · Green LED' : 'Wet · Blue LED';
 }
 
 function initStudio(): void {
@@ -161,20 +185,63 @@ function initStudio(): void {
     updateStudioReadout();
   });
 
+  // Cycle cleanly across Wet Mode -> Gloss Lock -> Scalp Shield
   const heatBtn = document.getElementById('btn-heat');
   heatBtn?.addEventListener('click', () => {
-    currentHeatMode = currentHeatMode === 'wet' ? 'dry' : 'wet';
+    const order: HeatMode[] = ['wet', 'dry', 'scalp'];
+    const nextIdx = (order.indexOf(currentHeatMode) + 1) % order.length;
+    currentHeatMode = order[nextIdx];
     stage?.setHeatMode(currentHeatMode);
     syncHeatButton();
     sound.playMagneticSnap();
     updateStudioReadout();
   });
 
-  const airflowBtn = document.getElementById('btn-airflow');
-  airflowBtn?.addEventListener('click', () => {
-    stage?.triggerAirflowPulse();
-    sound.playAirflowPulse();
+  // Cool Shot icy mist burst + crystalline frost chime
+  const coolBtn = document.getElementById('btn-coolshot');
+  coolBtn?.addEventListener('click', () => {
+    const prevMode = currentHeatMode === 'cool' ? 'wet' : currentHeatMode;
+    currentHeatMode = 'cool';
+    stage?.triggerCoolShot();
+    sound.playCoolShot();
+    coolBtn.classList.add('is-active');
+    updateStudioReadout();
+    window.setTimeout(() => {
+      coolBtn.classList.remove('is-active');
+      if (currentHeatMode === 'cool') {
+        currentHeatMode = prevMode;
+        stage?.setHeatMode(prevMode);
+        syncHeatButton();
+        updateStudioReadout();
+      }
+    }, 1700);
   });
+
+  // Continuous Press-and-Hold Airflow Turbine + Glowing 3D Vortex
+  const airBtn = document.getElementById('btn-airflow');
+  const airLbl = document.getElementById('btn-airflow-label');
+  if (airBtn) {
+    const startHold = () => {
+      airBtn.classList.add('is-holding');
+      if (airLbl) airLbl.textContent = 'Airflow active...';
+      stage?.setAirflowHeld(true);
+      sound.startAirflow();
+    };
+    const endHold = () => {
+      airBtn.classList.remove('is-holding');
+      if (airLbl) airLbl.textContent = 'Hold for Airflow';
+      stage?.setAirflowHeld(false);
+      sound.stopAirflow();
+    };
+    airBtn.addEventListener('pointerdown', startHold);
+    airBtn.addEventListener('pointerup', endHold);
+    airBtn.addEventListener('pointerleave', endHold);
+    airBtn.addEventListener('pointercancel', endHold);
+    airBtn.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') startHold();
+    });
+    airBtn.addEventListener('keyup', endHold);
+  }
 
   updateStudioReadout();
 }
@@ -189,6 +256,8 @@ function initChapters(): void {
     const article = document.createElement('article');
     article.className = `chapter chapter--${item.surface}${idx % 2 === 1 ? ' chapter--reversed' : ''}`;
     article.id = `tool-${item.id}`;
+    article.dataset.chapterIdx = String(idx);
+    article.dataset.surface = item.surface;
 
     const firstStep = item.ritual[0];
     article.innerHTML = `
@@ -203,7 +272,7 @@ function initChapters(): void {
               playsinline
               preload="metadata"
               poster="${base}${item.poster}"
-              aria-label="3D animation demonstrating the Shark Glam ${item.name} attachment"
+              aria-label="3D studio film demonstrating the Shark Glam ${item.name} attachment"
             >
               <source src="${base}${item.video}" type="video/mp4" />
             </video>
@@ -248,7 +317,6 @@ function initChapters(): void {
       </div>
     `;
 
-    // Wire interactive ritual step tabs
     const detailEl = article.querySelector<HTMLElement>('.chapter__ritual-detail');
     article.querySelectorAll<HTMLButtonElement>('.ritual-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -263,7 +331,6 @@ function initChapters(): void {
       });
     });
 
-    // Jump straight back to the interactive 3D studio with that attachment snapped on!
     const jumpBtn = article.querySelector<HTMLButtonElement>('.chapter__try-3d');
     jumpBtn?.addEventListener('click', () => {
       selectStudioAttachment(item.id, true);
@@ -273,7 +340,25 @@ function initChapters(): void {
     container.appendChild(article);
   });
 
-  // Fallback scroll-reveal for browsers without CSS Scroll-Driven Animations
+  // Adaptive harmonic soundscape shifts subtly as Mars enters dark plum vs winter rose chapters!
+  let lastWhisperIdx = -1;
+  const moodObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target as HTMLElement;
+        sound.setMood(el.dataset.surface === 'plum' ? 'plum' : 'rose');
+        const idx = Number(el.dataset.chapterIdx ?? -1);
+        if (idx !== lastWhisperIdx && idx >= 0) {
+          lastWhisperIdx = idx;
+          sound.playChapterWhisper(idx);
+        }
+      });
+    },
+    { threshold: 0.45 },
+  );
+  container.querySelectorAll<HTMLElement>('.chapter').forEach((ch) => moodObserver.observe(ch));
+
   const supportsSDA = CSS.supports('(animation-timeline: view()) and (animation-range: entry)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!supportsSDA && !reducedMotion) {
@@ -293,7 +378,7 @@ function initChapters(): void {
     inners.forEach((el) => io.observe(el));
   }
 
-  // Keep videos smoothly playing when visible (battery-friendly mobile polish)
+  // Play videos only when on screen (smooth mobile battery & memory!)
   const videoObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -307,7 +392,33 @@ function initChapters(): void {
     },
     { threshold: 0.12 },
   );
-  container.querySelectorAll<HTMLVideoElement>('video').forEach((v) => videoObserver.observe(v));
+  document.querySelectorAll<HTMLVideoElement>('video').forEach((v) => videoObserver.observe(v));
+}
+
+function initChapterRail(): void {
+  const dots = Array.from(document.querySelectorAll<HTMLAnchorElement>('.rail-dot'));
+  if (dots.length === 0) return;
+
+  const sections = dots
+    .map((d) => document.getElementById(d.dataset.section || ''))
+    .filter((el): el is HTMLElement => el !== null);
+
+  const obs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        dots.forEach((d) => d.classList.toggle('is-active', d.dataset.section === id));
+        if (id === 'studio' || id === 'collection') {
+          sound.setMood('plum');
+        } else if (id === 'reveal' || id === 'finale') {
+          sound.setMood('rose');
+        }
+      });
+    },
+    { threshold: 0.35 },
+  );
+  sections.forEach((s) => obs.observe(s));
 }
 
 function initStylePicker(): void {
@@ -385,18 +496,23 @@ function initCountdownAndSparkle(): void {
   window.setInterval(tick, 1000);
 
   const sparkleBtn = document.getElementById('sparkle-btn');
+  const letterEl = document.querySelector<HTMLElement>('.letter');
   sparkleBtn?.addEventListener('click', (ev) => {
     sound.playSparkleChime();
     const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect();
     snow?.triggerBurst(rect.left + rect.width * 0.5, rect.top);
+    letterEl?.classList.add('is-warmed');
+    window.setTimeout(() => letterEl?.classList.remove('is-warmed'), 2200);
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   initSnow();
+  initScrollProgressFallback();
   initUnwrapGate();
   initStudio();
   initChapters();
+  initChapterRail();
   initStylePicker();
   initCountdownAndSparkle();
 });
